@@ -1,3 +1,4 @@
+import {registerPreparation,lightViews,finishes} from './prepare.mjs';
 import {reviewFields,review} from './review.mjs';
 import {gallery} from './gallery.mjs';
 import {readLibrary,readPinned,evaluate,validateSpec,studyFields,StudyError} from './study.mjs';
@@ -11,7 +12,7 @@ import {StdioServerTransport} from '@modelcontextprotocol/server/stdio';
 import {z} from 'zod';
 
 const env=process.env, root=path.resolve(import.meta.dirname,'..');
-const server=new McpServer({name:'blender-agent-mcp',version:'1.2.0'});
+const server=new McpServer({name:'blender-agent-mcp',version:'1.3.0'});
 const enabled=env.ALLOW_WRITES==='1';
 const capture=env.CAPTURE==='1';
 const runs=new Map();
@@ -67,7 +68,7 @@ const views=['studio',...(capture?['godot','distance']:[])];
 const angles=['front','front_right','right','back_right','back','back_left','left','front_left'];
 const studyViews=capture?[...views,...angles]:views;
 register('blender_brief','List approved model parts and limits.',{},false,()=>[{
-    enabled,capture,views,studyViews,review:enabled,lineup:enabled&&capture,remaining:left,parts:Object.values(fixtures).map(f=>f.part),
+    enabled,capture,views,studyViews,finishes,review:enabled,lineup:enabled&&capture,remaining:left,parts:Object.values(fixtures).map(f=>f.part),
     instructions:'Render original with flare_pct 0 for comparison. Change one finish or widen the shoulder or eaves by up to 10 percent. Inspect at gameplay distance.',
     library:[...library.values()].map(({id,slots,triangles,surfaces})=>({id,slots,triangles,surfaces})),
     study:enabled&&library.size?'Call blender_study with asset alone first. Inspect original.islands and compare each revision using blender_view.':undefined,
@@ -76,7 +77,7 @@ register('blender_brief','List approved model parts and limits.',{},false,()=>[{
     previous:[...runs.keys()]
 }]);
 register('blender_view','Retrieve one image of a successful revision in this session.',{
-    revision:z.string().regex(/^pass-[a-zA-Z0-9]{6}$/),view:z.enum([...studyViews,'detail','profile','portrait','lineup','dusk'])
+    revision:z.string().regex(/^pass-[a-zA-Z0-9]{6}$/),view:z.enum([...studyViews,...lightViews,'detail','profile','portrait','lineup','dusk'])
 },false,({revision,view})=>{
     if(!runs.has(revision)||!runs.get(revision).views.includes(view))throw new BuildError('unknown_revision');
     return [runs.get(revision),[path.join(output,revision,view+'.png')]];
@@ -87,7 +88,7 @@ async function run(exe,args,cwd,stage){
         USERPROFILE:cwd,TEMP:cwd,TMP:cwd,HOME:cwd};
     try {
         const {stdout,stderr}=await promisify(execFile)(fs.realpathSync.native(exe),args,
-            {cwd,env:childEnv,timeout:stage==='fit_display'?240000:90000,maxBuffer:512000,windowsHide:true});
+            {cwd,env:childEnv,timeout:['fit_display','prepare'].includes(stage)?240000:90000,maxBuffer:512000,windowsHide:true});
         if(/SCRIPT ERROR:|^ERROR:|Traceback \(most recent call last\)/m.test(stdout+stderr)){
             throw new Error('diagnostics');
         }
@@ -187,7 +188,7 @@ async function study(spec){
         if(visual?.border_pixels)problems.push('distance_clipped');
         if(mesh.design && spec.sample_colour)spec.finishes[0].color=mesh.design.palette[0]??spec.finishes[0].color;
         const report={revision,spec,source:item.sha256,visual,passed:!problems.length,problems,
-            blender:mesh.blender,original:mesh.original,protectedGeometry:mesh.protected_geometry,protectedSlots:mesh.protected_slots,
+            frame:mesh.camera,blender:mesh.blender,original:mesh.original,protectedGeometry:mesh.protected_geometry,protectedSlots:mesh.protected_slots,
             engine,imported,contact,glbHash:digest(fs.readFileSync(file('model.glb'))),bake:mesh.bake,design:mesh.design,views,blenderMs,totalMs:Date.now()-start};
         fs.writeFileSync(file('review.json'),JSON.stringify(report,null,2));
         if(report.passed)runs.set(revision,report);
@@ -255,6 +256,12 @@ if(enabled)register('blender_review',
         if(spec.view&&!report.common_views.includes(spec.view))throw new BuildError('view_unavailable');
         return [report,spec.view?models.map(m=>path.join(output,m.revision,spec.view+'.png')):[]];
     });
+
+if(enabled)registerPreparation({register,runs,root,output,env,refs,capture,studyViews,prepareEngine,checkEngine,
+    checkImport,run,digest,BuildError,begin(){
+        if(busy||!left)throw new BuildError('busy_or_session_limit');
+        busy=true;left--;
+    },end(){busy=false}});
 
 if(enabled&&capture)register('blender_lineup',
     'Render 2 to 4 distinct successful model revisions from this session side by side in Godot in daylight and at dusk. The floor grid is one metre. Preserves relative size. Costs one build.',

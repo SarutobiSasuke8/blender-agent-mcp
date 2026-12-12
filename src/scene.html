@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Prop review · Blender Agent</title>
+<style>
+*{box-sizing:border-box}body{background:#10151b;color:#eff1f2;font:15px/1.5 system-ui,sans-serif;margin:0;font-variant-numeric:tabular-nums}main{max-width:1260px;margin:auto;padding:28px 4%}header,nav,footer,.label{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+h1{font:normal clamp(30px,4vw,47px) Georgia,serif;margin:3px 0 0;text-transform:capitalize}small{color:#e0bb83;font-size:11px;letter-spacing:.18em;text-transform:uppercase}p,footer{margin:12px 0;color:#bdc7d2}nav{justify-content:flex-start;padding:18px 0;border-top:1px solid #36414b;gap:6px}button{background:#1b222b;padding:10px 15px;border:1px solid #394754;border-radius:5px;font:inherit;color:inherit;cursor:pointer}button[aria-pressed=true]{color:#10161b;background:#e6c690;border-color:transparent}button:hover{border-color:#e6c690}section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+figure{margin:0;border-radius:6px;overflow:hidden;background:#1a222b;border:1px solid #344250}img{width:100%;aspect-ratio:1;display:block;object-fit:contain}.label{padding:10px 16px}.label span{color:#bcc4ce;font-size:13px}#stats{font-size:14px;color:#c6d0dc}
+footer{font-size:13px} @media(max-width:680px){main{padding:18px 3%}button{font-size:13px;padding:8px}section{gap:4px}.label{padding:7px;gap:1px}.label span{font-size:11px;width:100%}}
+</style></head>
+<body><main>
+<header><div><small>Blender Agent &nbsp;/&nbsp; Godot review</small><h1 id="name"></h1></div><div id="stats"></div></header>
+<p id="finish"></p>
+<nav aria-label="Comparison"><button>Warm light</button><button>Moonlight</button><button>Level of detail</button><button>Studio</button><button>Front and side</button></nav>
+<section><figure><figcaption class="label"><strong></strong><span></span></figcaption><img></figure><figure><figcaption class="label"><strong></strong><span></span></figcaption><img></figure></section>
+<footer><span id="note"></span><span id="revision"></span></footer>
+</main><script>
+const data=DATA_HERE;
+const id=x=>document.getElementById(x);
+const readable=s=>s.replace(/[-_]/g,' ');
+id('name').textContent=readable(data.asset);
+id('revision').textContent=data.revision;
+id('stats').textContent=data.size+' mm · '+data.surfaces+' surfaces · '+data.collision+' collision';
+id('finish').textContent=data.finishes.map(l=>l.material+' / '+readable(l.finish)).join('     ·     ')||'Original materials';
+const modes=[['daylight','candle'],['daylight','moonlight'],['daylight','lowest'],['studio','detail'],['front','right']];
+const captions={daylight:'Daylight',candle:'Warm light',moonlight:'Moonlight',lowest:'Lowest detail',studio:'Blender',detail:'Close-up',front:'Front',right:'Right'};
+const buttons=[...document.querySelectorAll('button')];
+function choose(n){
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
+ document.querySelectorAll('figure').forEach((el,i)=>{
+  const key=modes[n][i],img=el.querySelector('img');
+  img.src='data:image/png;base64,'+data.images[key];img.alt=captions[key];
+  el.querySelector('strong').textContent=captions[key];
+  el.querySelector('span').textContent=(key==='lowest'?data.low:data.base).toLocaleString('en-GB')+' triangles';
+ });
+ id('note').textContent=n===2?(data.low===data.base?'Full detail retained on every surface.':'Each surface on the right uses its smallest retained mesh. Check for gaps and missing trim.'):n===3?'Studio lighting in Blender.':'Godot preview under controlled lighting.';
+}
+buttons.forEach((b,i)=>b.onclick=()=>choose(i));choose(0);
+</script></body></html>

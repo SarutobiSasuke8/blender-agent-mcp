@@ -16,7 +16,7 @@ for(const enabled of [false,true]){
     const call=(name,args={})=>client.callTool({name,arguments:args},{timeout:210000});
     try{
         const tools=(await client.listTools()).tools;
-        assert.equal(tools.length,enabled?(CAPTURE==='1'?7:5):2);
+        assert.equal(tools.length,enabled?(CAPTURE==='1'?8:6):2);
         assert.equal((await call('blender_brief')).structuredContent.enabled,enabled);
         assert.ok((await call('blender_view',{revision:'pass-Abc123',view:'studio'})).isError);
         if(!enabled){await assert.rejects(call('blender_design',{}),/not found/);await assert.rejects(call('blender_revise',base),/not found/);continue;}

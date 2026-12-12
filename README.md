@@ -6,6 +6,10 @@ Revise a Blender game prop, export a GLB and check what Godot actually loads. Ea
 
 In this example, the agent changed the flask body while keeping the blue stopper and 5 other parts intact. The game mesh has 3,548 triangles. You can try the same change with the bundled sample.
 
+## New in 1.3
+
+Use [blender_prepare](docs/PREPARE.md) to finish chosen materials and build a standalone Godot scene. Compare the prop under daylight, warm light and moonlight. Inspect the smallest retained level of detail before placing the model. The static collider and mesh levels stay in the Godot scene, while the GLB retains the full geometry.
+
 ## Where it helps
 
 - **Compare revisions.** Request the same view of up to 4 models. Check the change in dimensions, triangles and material surfaces against a budget. A cheaper mesh can still need more surfaces.
@@ -27,7 +31,7 @@ $env:BLENDER_EXE = 'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe'
 $env:GODOT_EXE = (Get-Command godot.exe).Source
 $env:BLENDER_OUTPUT = (New-Item -ItemType Directory -Force -Path "$env:LOCALAPPDATA\BlenderAgentMCP\Output").FullName
 $env:CAPTURE = '1'
-node --test test/design.test.mjs test/study.test.mjs test/review.test.mjs
+node --test test/design.test.mjs test/study.test.mjs test/review.test.mjs test/prepare.test.mjs
 ```
 
 For a full test with real processes, run `npm.cmd run check` with these settings. It writes disposable sample revisions. Run `node test/release.mjs` to test a baked chest and verify every returned image. Set `CAPTURE` to `0` for headless Godot validation with Blender studio images only.
@@ -78,6 +82,7 @@ Review uses no build allowance. Each server session allows 8 build attempts, one
 
 ## Guides
 
+- [Materials, proportional checks, collision and level of detail](docs/PREPARE.md)
 - [Tools and validation limits](docs/PROJECT_BRIEF.md)
 - [Design, references, materials and scene reviews](docs/DESIGN.md)
 - [Bring your own static prop and compare variants](docs/STUDY.md)

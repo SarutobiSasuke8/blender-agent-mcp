@@ -5,7 +5,7 @@ export const reviewFields={
     revisions:z.array(z.string().regex(/^pass-[a-zA-Z0-9]{6}$/)).min(1).max(4),
     max_triangles:cap, max_surfaces:cap, max_height_mm:cap, max_width_mm:cap,
     max_depth_mm:cap, require_editor:z.boolean().default(false),
-    view:z.enum(['studio','godot','distance','front','front_right','right','back_right','back','back_left','left','front_left','detail','profile','portrait']).optional()
+    view:z.enum(['studio','godot','distance','front','front_right','right','back_right','back','back_left','left','front_left','detail','profile','portrait','daylight','candle','moonlight','lowest']).optional()
 };
 
 // The first model is the baseline. Return costs even for models over budget.
@@ -22,7 +22,7 @@ export function review(spec, models){
         }
         if(spec.require_editor&&!model.imported)issues.push({key:'editor_import_missing'});
         return {revision,asset:model.spec.asset,editor_checked:Boolean(model.imported),
-            cost,issues,within_budget:issues.length===0};
+            ...(model.packed?{lowest_triangles:model.packed.lowest_triangles,collision:model.packed.shape}:{}),cost,issues,within_budget:issues.length===0};
     });
     for(const row of rows){
         row.delta=Object.fromEntries(Object.keys(row.cost).map(k=>[k,row.cost[k]-rows[0].cost[k]]));
