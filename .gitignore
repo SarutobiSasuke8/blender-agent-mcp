@@ -1,0 +1,6 @@
+node_modules/
+pass-*/
+*.blend1
+.env
+__pycache__/
+/LocalLow/Intel/ShaderCache/

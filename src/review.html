@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Prop review · Game art</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f7f4e8;--gold:#ffce84;--edge:#425061}
+body{margin:0;background:#101921;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{width:min(1200px,94%);margin:0 auto;padding:24px 0 42px}
+header,nav,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--edge);padding-bottom:18px}
+small,.tag{font:600 12px ui-monospace,monospace;text-transform:uppercase;letter-spacing:1.6px;color:var(--gold)}
+h1{font:normal clamp(32px,4.2vw,52px)/1.1 Georgia,serif;margin:20px 0 9px}
+p{margin:6px 0 16px;color:#c4cfd8}
+button,a{font:600 14px/1.25 system-ui;color:inherit;background:transparent;border:1px solid var(--edge);padding:11px 16px;border-radius:8px;cursor:pointer;text-decoration:none}
+button:enabled:hover,a:hover{border-color:var(--gold)}
+button:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #fff}
+button:disabled{opacity:.42;cursor:default}
+button[aria-pressed=true],.action{color:#151c22;background:var(--gold);border-color:var(--gold)}
+nav{gap:6px;justify-content:flex-start}
+.grid{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:13px;margin:16px 0}
+figure{margin:0;background:#213445;border:2px solid #213445;border-radius:12px;overflow:hidden}
+figure.selected{border-color:var(--gold)}
+.panel{display:grid;place-items:center;min-height:180px;height:clamp(230px,42vh,430px)}
+img{display:block;width:100%;height:100%;object-fit:contain;min-height:0;max-height:100%}
+img.tiny{width:min(160px,100%);height:auto}
+figcaption{padding:10px 12px;background:#1a2936}
+figcaption button{width:100%}
+strong{display:block;font-size:16px}
+.stats{color:#c4cfd8;font-size:14px}
+textarea{width:100%;font:inherit;padding:12px;resize:vertical;border-radius:8px;background:#182531;color:inherit;border:1px solid var(--edge);margin:12px 0}
+footer{margin-top:8px}
+[hidden]{display:none!important}
+#info{font-size:14px;color:#b1bfcb}
+@media(max-width:680px){body{font-size:14px}main{padding-top:14px}.grid{gap:4px}figcaption{padding:4px}button,a{font-size:13px;padding:10px 8px}.panel{height:34vw;min-height:115px}strong,.stats{font-size:12px;overflow-wrap:anywhere}.tag{font-size:10px}}
+#orbit{margin:10px auto 0;justify-content:center;gap:14px}
+#orbit span{display:inline-block;width:140px;text-align:center;font-size:14px}
+#dial{accent-color:var(--gold);max-width:38vw}
+@media(max-width:680px){#orbit{gap:6px}#orbit span{width:90px;font-size:12px}}
+</style>
+<main>
+<header><small>✦ &nbsp; Game art &nbsp; / &nbsp; <span id="mode">Blind review</span></small><nav id="steps" aria-label="Prop"></nav></header>
+<h1 id="title"></h1><p id="brief"></p>
+<div class="line"><nav id="views" aria-label="Camera"></nav><span class="tag" id="scale"></span></div>
+<nav id="orbit" hidden aria-label="View direction"><button id="prev" aria-label="Previous angle">↶</button><input id="dial" aria-label="Camera angle" type="range" min="0" max="7" value="0"><button id="rotate" aria-label="Next angle">↷</button><span id="direction"></span></nav>
+<div class="grid" id="cards"></div>
+<div class="line"><span id="question">Which would you use in the game?</span><button id="tie">No preference</button></div>
+<textarea id="notes" rows="2" maxlength="800" aria-label="Art direction" placeholder="What reads well? What would you change?"></textarea>
+<footer><span id="info" role="status"></span><nav><button id="next">Next prop →</button><button class="action" id="lock">Reveal versions</button><a id="save" class="action" hidden download="prop-review.json">Save decisions ↓</a></nav></footer>
+</main>
+<script>
+const groups=/*ROWS*/;
+const el=id=>document.getElementById(id);
+let index=0,view=groups[0].options[0].pictures.length===12?2:0,angle=0,locked=false;
+const directions=['Front','Front right','Right','Back right','Back','Back left','Left','Front left'];
+function turn(n){
+    angle=(n+8)%8;
+    el('dial').value=angle;
+    el('direction').textContent=directions[angle]+' · '+angle*45+'°';
+    el('dial').setAttribute('aria-valuetext',el('direction').textContent);
+    if(view===3)el('cards').querySelectorAll('img').forEach((img,i)=>{
+        img.src=groups[index].options[i].pictures[3+angle];
+        img.alt=groups[index].title+' '+letters[i]+' '+directions[angle];
+    });
+}
+el('dial').oninput=e=>turn(Number(e.target.value));
+el('prev').onclick=()=>turn(angle-1);
+el('rotate').onclick=()=>turn(angle+1);
+const letters='ABC';
+const votes=groups.map(()=>({pick:null,note:''}));
+function control(text,selected,fn){
+    const button=document.createElement('button');
+    button.textContent=text;
+    button.setAttribute('aria-pressed',String(selected));
+    button.onclick=fn;
+    return button;
+}
+function choose(n){
+    if(locked)return;
+    votes[index].pick=n;
+    draw();
+}
+function move(i){
+    index=i;
+    draw();
+}
+function draw(){
+    const row=groups[index],vote=votes[index];
+    el('steps').replaceChildren(...groups.map((g,i)=>control((votes[i].pick===null?'':'✓ ')+String(i+1).padStart(2,'0'),i===index,()=>move(i))));
+    el('title').textContent=row.title;
+    el('brief').textContent=row.brief;
+    const tabs=['Gameplay size','Godot','Blender'];
+    if(row.options[0].pictures.length>=11)tabs.push('Rotate');
+    if(row.options[0].pictures.length===12)tabs.push('Detail');
+    if(view>=tabs.length)view=0;
+    el('orbit').hidden=view!==3;
+    el('views').replaceChildren(...tabs.map((name,i)=>control(name,view===i,()=>{view=i;draw()})));
+    el('scale').textContent=['160 px crop · Godot','640 px · Godot',tabs.length===5?'960 px · Studio':'640 px · Studio','8 angles · Godot','1,024 px · Studio'][view];
+    el('cards').style.setProperty('--count',row.options.length);
+    el('cards').replaceChildren(...row.options.map((op,i)=>{
+        const card=document.createElement('figure');
+        if(vote.pick===i)card.className='selected';
+        const panel=document.createElement('div'),image=new Image(),caption=document.createElement('figcaption');
+        panel.className='panel';
+        image.alt=row.title+' '+letters[i];
+        image.src=op.pictures[view===3?3+angle:view===4?11:view];
+        if(!view)image.className='tiny';
+        panel.append(image);
+        if(locked){
+            const name=document.createElement('strong'),stats=document.createElement('div');
+            name.textContent=letters[i]+' · '+op.label;
+            stats.className='stats';
+            stats.textContent=op.triangles.toLocaleString('en-GB')+' tris · '+op.surfaces+' surfaces';
+            caption.append(name,stats);
+        }else caption.append(control('Pick '+letters[i],vote.pick===i,()=>choose(i)));
+        card.append(panel,caption);
+        return card;
+    }));
+    if(view===3)turn(angle);
+    el('tie').setAttribute('aria-pressed',String(vote.pick===-1));
+    el('tie').hidden=locked;
+    el('notes').value=vote.note;
+    el('notes').readOnly=locked;
+    el('next').hidden=groups.length===1;
+    el('lock').disabled=votes.some(v=>v.pick===null);
+    el('lock').hidden=locked;
+    el('save').hidden=!locked;
+    el('info').textContent=locked?'Save a copy before closing this page.':votes.filter(v=>v.pick!==null).length+' of '+groups.length+' chosen. Reveal locks all choices.';
+    if(locked){
+        el('mode').textContent='Results';
+        el('question').textContent=vote.pick===-1?'No preference':'Your choice · '+row.options[vote.pick].label;
+    }
+}
+el('notes').oninput=e=>votes[index].note=e.target.value;
+el('next').onclick=()=>move((index+1)%groups.length);
+el('tie').onclick=()=>choose(-1);
+el('lock').onclick=()=>{
+    if(locked||votes.some(v=>v.pick===null))return;
+    locked=true;
+    const result=groups.map(({title,options},i)=>({title,note:votes[i].note,
+        choice:options[votes[i].pick]?.revision??null,order:options.map(({pictures,...data})=>data)}));
+    el('save').href=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));
+    draw();
+};
+draw();
+</script></html>

@@ -1,0 +1,23 @@
+{
+  "name": "@sarutobi-sasuke/blender-agent-mcp",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node src/stdio.mjs",
+    "test": "node --test test/study.test.mjs test/design.test.mjs test/review.test.mjs && node test/check.mjs",
+    "check": "node --check src/stdio.mjs && node --check src/compare.mjs && npm test",
+    "study": "node test/library.mjs",
+    "compare": "node src/compare.mjs"
+  },
+  "dependencies": {
+    "zod": "4.4.3",
+    "@modelcontextprotocol/server": "2.0.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.0.0"
+  }
+}

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Prop collection | Blender Agent</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#ebeee9;background:#0a141c;font:15px/1.45 system-ui,sans-serif}
+main{width:min(1160px,94%);margin:auto}header,nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin:22px 0 16px}b,small{font:600 12px ui-monospace,monospace;text-transform:uppercase;letter-spacing:1.55px;color:#edbd7b}small{color:#8edaca}
+h1{font:normal clamp(27px,4vw,40px)/1.1 Georgia,serif;margin:7px 0}button{background:#122631;color:inherit;font:600 14px/1.2 system-ui,sans-serif;padding:11px 16px;border:1px solid #37515a;border-radius:8px;cursor:pointer}
+button:focus-visible,button:hover{outline:2px solid #edbd7b}button[aria-pressed=true]{background:#f8cc8d;color:#122631;border-color:#f8cc8d}
+#stage{display:block;width:100%;height:min(52vw,62vh);object-fit:contain;background:#02121f;border-radius:14px}#stage.close{background:#203343}
+#stage.far{object-fit:none}#stats{font-variant-numeric:tabular-nums;color:#c1d3d5}
+nav{justify-content:flex-start;gap:6px}footer{margin:13px 0 16px;color:#b1ccce}#sets{display:flex;gap:10px;overflow-x:auto;padding:3px 3px 11px}
+#sets button{flex:1;display:flex;align-items:center;gap:12px;text-align:left;padding:7px 15px 7px 7px;min-width:145px}#sets img{width:63px;height:63px;object-fit:cover;border-radius:5px}
+#sets span{display:block;font-size:12px;margin-top:6px;font-weight:400}#orbit[hidden]{display:none}
+#orbit{justify-content:center;min-height:44px;margin:12px auto}#degrees{min-width:119px;text-align:center}
+@media(max-width:720px){button{padding:10px}#sets img{width:50px;height:50px}#stage.close{height:80vw}#sets button{min-width:145px}}
+</style>
+<main><header><div><b>✦ &nbsp; Blender agent &nbsp; / &nbsp; prop review</b><h1 id="title"></h1></div><nav id="controls" aria-label="View"></nav></header>
+<img id="stage" alt="Godot render"><nav id="orbit" hidden><button id="prev" aria-label="Previous angle">←</button><span id="degrees"></span><button id="next" aria-label="Next angle">→</button></nav>
+<footer><span id="stats"></span><small id="meta"></small></footer>
+<nav id="sets" aria-label="Models"></nav>
+</main>
+<script>
+const data=/*BUNDLE*/;
+const el=id=>document.getElementById(id);
+let selected=0,scene='lineup',detail='godot',angle=0;
+const orbit=['front','front_right','right','back_right','back','back_left','left','front_left'];
+const label=s=>s[0].toUpperCase()+s.slice(1).replaceAll('_',' ');
+const fmt=n=>n.toLocaleString('en-GB');
+function button(id,title,active,fn){
+ const b=document.createElement('button');b.textContent=title;b.setAttribute('aria-pressed',active);b.onclick=fn;el(id).appendChild(b);return b
+}
+function show(){
+ const entry=data[selected], pics=entry.pics;
+ if(selected&&!pics.front&&detail==='orbit')detail='godot';
+ const mode=selected?detail:scene;
+ const key=mode==='orbit'?orbit[angle]:mode;
+ const stage=el('stage');stage.src=pics[key];stage.className=selected?(key==='distance'?'far close':'close'):'';
+ stage.alt=entry.name+' · '+label(key);
+ el('title').textContent=entry.name;
+ el('stats').textContent=fmt(entry.triangles)+' triangles   ·   '+entry.surfaces+' surfaces   ·   '+(selected?entry.size:'1 metre grid');
+ el('meta').textContent=selected?entry.revision:'Godot   /   real scale';
+ el('orbit').hidden=mode!=='orbit';
+ el('degrees').textContent=label(orbit[angle])+' · '+angle*45+'°';
+ el('controls').replaceChildren();
+ for(const [v,title] of Object.entries(selected?{godot:'Godot',distance:'160 px',studio:'Blender',detail:'Detail',orbit:'Rotate'}:{lineup:'Daylight',dusk:'Dusk'})){
+  if(!pics[v]&&!(v==='orbit'&&pics.front))continue;
+  button('controls',title,v===mode,()=>{if(selected)detail=v;else scene=v;show()})
+ }
+ Array.from(el('sets').children).forEach((b,i)=>b.setAttribute('aria-pressed',selected===i))
+}
+data.forEach((entry,i)=>{
+ const b=button('sets','',false,()=>{selected=i;show()});
+ const img=document.createElement('img');img.src=i?entry.pics.godot:entry.pics.lineup;img.alt='';
+ const title=document.createElement('div');title.textContent=entry.name;
+ const sub=document.createElement('span');sub.textContent=i?fmt(entry.triangles)+' tris':(data.length-1)+' props';title.appendChild(sub);b.append(img,title)
+});
+el('prev').onclick=()=>{angle=(angle+7)%8;show()};
+el('next').onclick=()=>{angle=(angle+1)%8;show()};
+document.addEventListener('keydown',e=>{if(!el('orbit').hidden&&['ArrowRight','ArrowLeft'].includes(e.key))el(e.key==='ArrowRight'?'next':'prev').click()});
+show();
+</script></html>
